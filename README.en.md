@@ -2,13 +2,17 @@
 
 [中文](README.md) · [Operations](docs/operations.md) · [Security](SECURITY.md)
 
-Self-hosted MCP tools for Bilibili search, source inspection, single-part downloads and Markdown article exports. The server speaks stdio. Files stay on the host running the service. No public port, desktop session or Java runtime is required. Version 0.2.0a1 is a local preview with 19 tools and one prompt.
+[Discussions](https://github.com/annanygy/bilibili-mcp-pro/discussions) · [Report an issue](https://github.com/annanygy/bilibili-mcp-pro/issues/new/choose) · [Contribute](CONTRIBUTING.md)
+
+Self-hosted MCP tools for Bilibili search, source inspection, single-part downloads and Markdown article exports. The server speaks stdio. Files stay on the host running the service. No public port, desktop session or Java runtime is required. Version 0.2.0a1 is an open-source preview with 19 tools and one prompt.
 
 ## Local installation
 
-Use Linux or macOS, Python 3.11+ and FFmpeg with ffprobe on PATH. Run these commands from the source tree.
+Use Linux or macOS, Python 3.11+ and FFmpeg with ffprobe on PATH. If you already have the source, start at the virtual environment step in the repository root.
 
 ```sh
+git clone https://github.com/annanygy/bilibili-mcp-pro.git
+cd bilibili-mcp-pro
 python3 -m venv .venv
 .venv/bin/python -m pip install .
 .venv/bin/bilibili-mcp-pro doctor
@@ -39,5 +43,18 @@ Read workers reuse connections and coalesce identical public queries. A shared q
 4. Poll `download_status` until completed. Reconnect with `recent_downloads`. A submitted job can outlive its client while the host or container keeps running.
 
 For an offline test run after installation, use `.venv/bin/python -B -m unittest discover -s tests`. The media integration test uses synthetic local tracks. The build instructions and release checks are in [operations](docs/operations.md).
+
+## Community and contributions
+
+| I want to… | Where to go |
+| --- | --- |
+| Ask about installation or a tool | [Q&A](https://github.com/annanygy/bilibili-mcp-pro/discussions/categories/q-a) |
+| Discuss an idea or share a workflow | [Ideas](https://github.com/annanygy/bilibili-mcp-pro/discussions/categories/ideas) · [Show and tell](https://github.com/annanygy/bilibili-mcp-pro/discussions/categories/show-and-tell) |
+| Report a problem or request a change | [Search issues](https://github.com/annanygy/bilibili-mcp-pro/issues) · [Bug report](https://github.com/annanygy/bilibili-mcp-pro/issues/new?template=01-bug.yml) · [Feature request](https://github.com/annanygy/bilibili-mcp-pro/issues/new?template=02-feature.yml) · [Documentation](https://github.com/annanygy/bilibili-mcp-pro/issues/new?template=03-docs.yml) |
+| Contribute code, tests or docs | [Contribution guide](CONTRIBUTING.md) · [Fork](https://github.com/annanygy/bilibili-mcp-pro/fork) · [Open a pull request](https://github.com/annanygy/bilibili-mcp-pro/compare) |
+
+Posts are public. Redact credentials, QR codes, signed URLs, account history and personal paths before sharing logs or screenshots. See [security guidance](SECURITY.md).
+
+## License and responsible use
 
 Independent project, unaffiliated with Bilibili. Use only where authorized under [platform terms](https://www.bilibili.com/protocal/licence.html) and applicable rights. Public visibility alone does not grant permission to automate, download or redistribute. [Apache-2.0](LICENSE) covers the code. See [NOTICE](NOTICE) and review third-party licenses before distributing images.

@@ -3,3 +3,5 @@ include Dockerfile compose.yaml .dockerignore .gitignore
 include .github/workflows/ci.yml
 include docs/*.md examples/*.json examples/*.toml scripts/*.py tests/test_*.py
 include LICENSE-Bilibili-Agent-mcp.txt core.sha256
+include CONTRIBUTING.md .github/pull_request_template.md
+include .github/ISSUE_TEMPLATE/*.yml

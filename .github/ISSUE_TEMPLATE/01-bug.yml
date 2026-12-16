@@ -1,0 +1,49 @@
+name: 故障反馈 · Bug report
+description: 工具报错、输出异常或安装失败。Report a reproducible problem.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请先[搜索已有问题](https://github.com/annanygy/bilibili-mcp-pro/issues)。收到 `risk_alert` 时请停止重试，描述已发生的现象即可。
+        This form is public. Remove cookies, QR codes, signed URLs, personal data and private paths. Stop retrying after a risk warning.
+  - type: input
+    id: environment
+    attributes:
+      label: 版本与运行环境 / Version and environment
+      description: 填写版本或提交号、系统、运行方式和 MCP 客户端。Include your version, OS, deployment and client.
+      placeholder: 0.2.0a1 · Linux · Docker Compose · Codex
+    validations:
+      required: true
+  - type: input
+    id: tool
+    attributes:
+      label: 工具或操作 / Tool or action
+      placeholder: "video_formats / download_video / docker compose build"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤 / Steps to reproduce
+      description: 用公开示例或虚构参数说明最短操作步骤。Use a public example or synthetic inputs.
+      placeholder: |
+        1. 以访客身份调用 video_formats，选择第 2 集。
+        2. 用相同分集调用 download_video，指定 height=1080 和 codec=hevc。
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: 预期与实际结果 / Expected and actual results
+      description: 写明预期、实际行为和脱敏后的错误摘要。Include a short sanitized error or task state if available.
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: 发布前检查 / Privacy check
+      options:
+        - label: 已移除凭据、二维码、带签名的链接、私人路径和账号信息。I removed sensitive data from text and attachments.
+          required: true

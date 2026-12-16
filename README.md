@@ -2,15 +2,19 @@
 
 [English](README.en.md) · [部署与维护](docs/operations.md) · [安全说明](SECURITY.md)
 
+[社区讨论](https://github.com/annanygy/bilibili-mcp-pro/discussions) · [问题反馈](https://github.com/annanygy/bilibili-mcp-pro/issues/new/choose) · [贡献代码](CONTRIBUTING.md)
+
 在 Mac、Linux 主机或 NAS 上运行 19 个 B 站工具和一个视频总结提示词。让 AI 搜索并筛选素材、按时间轴分析观众反馈、确认源流规格，按需保存视频、字幕、弹幕、章节或专栏。多个可信客户端可共用同一台主机的登录和任务记录。
 
-**当前为本地预览版 0.2.0a1。** 使用 Python 和 FFmpeg，无需 Java、桌面下载器或 VNC。仅通过标准输入输出通信，不监听网络端口。服务端保存文件，MCP 返回任务状态与路径。
+**当前为开源预览版 0.2.0a1。** 使用 Python 和 FFmpeg，无需 Java、桌面下载器或 VNC。仅通过标准输入输出通信，不监听网络端口。服务端保存文件，MCP 返回任务状态与路径。
 
 ## 从源码开始
 
-需要 Python 3.11 或更高版本、FFmpeg 和 ffprobe。推荐 Python 3.12。在项目根目录执行以下命令。
+需要 Python 3.11 或更高版本、FFmpeg 和 ffprobe。推荐 Python 3.12。已有源码时，在项目根目录从创建虚拟环境开始。
 
 ```sh
+git clone https://github.com/annanygy/bilibili-mcp-pro.git
+cd bilibili-mcp-pro
 python3 -m venv .venv
 .venv/bin/python -m pip install .
 .venv/bin/bilibili-mcp-pro doctor
@@ -72,6 +76,17 @@ python3 -m venv .venv
 只读请求复用两个进程和 HTTPS 连接，相同公开查询短时合并。视频最多三路分段并行，空闲线程接续下一段，音轨独立传输。切换源时校验强 ETag、范围和总大小。新成片和专栏建立 SHA-256 校验基线。
 
 同一下载目录共用限流、串行队列和暂停状态。遇到 `risk_alert` 停止重试，使用 `protection_status` 离线查看原因。暂停的任务不会自动恢复。共享服务的客户端能以相同身份访问个人列表，只将它接入可信环境。
+
+## 参与社区
+
+| 想做什么 | 去哪里 |
+| --- | --- |
+| 询问安装、客户端接入或工具用法 | [使用问答](https://github.com/annanygy/bilibili-mcp-pro/discussions/categories/q-a) |
+| 讨论新想法，分享工作流 | [想法交流](https://github.com/annanygy/bilibili-mcp-pro/discussions/categories/ideas) · [成果展示](https://github.com/annanygy/bilibili-mcp-pro/discussions/categories/show-and-tell) |
+| 报告问题或提出明确需求 | [搜索已有 Issue](https://github.com/annanygy/bilibili-mcp-pro/issues) · [故障反馈](https://github.com/annanygy/bilibili-mcp-pro/issues/new?template=01-bug.yml) · [功能建议](https://github.com/annanygy/bilibili-mcp-pro/issues/new?template=02-feature.yml) · [文档纠错](https://github.com/annanygy/bilibili-mcp-pro/issues/new?template=03-docs.yml) |
+| 贡献代码、测试或文档 | [贡献指南](CONTRIBUTING.md) · [Fork 仓库](https://github.com/annanygy/bilibili-mcp-pro/fork) · [创建 Pull Request](https://github.com/annanygy/bilibili-mcp-pro/compare) |
+
+欢迎用中文或英文参与。反馈时请提供版本、运行环境和最短复现步骤。**帖子和附件公开可见**，请先移除 Cookie、登录二维码、带签名的媒体链接、账号历史和私人路径。详见[安全说明](SECURITY.md)。
 
 ## 使用与许可
 

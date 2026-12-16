@@ -1,0 +1,24 @@
+name: 文档纠错 · Documentation
+description: 反馈过期命令、错误示例或缺失步骤。Report unclear or outdated instructions.
+title: "[Docs] "
+labels: ["documentation"]
+body:
+  - type: input
+    id: location
+    attributes:
+      label: 文档与章节 / Page and section
+      placeholder: README.md · 从源码开始
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: 哪里需要改进？ / What needs clarification?
+      description: 简述遇到的问题。请移除个人路径、部署配置与凭据。Remove personal paths, deployment details and credentials.
+    validations:
+      required: true
+  - type: textarea
+    id: correction
+    attributes:
+      label: 建议修改 / Suggested correction
+      description: 可选。欢迎提供验证过的命令或更清楚的说法。A tested command or clearer wording is welcome.

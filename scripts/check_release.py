@@ -19,6 +19,9 @@ STEM = "bilibili_mcp_pro-" + PROJECT["version"]
 MODULES = {"bilibili_mcp_pro/" + name + ".py" for name in
            "__init__ __main__ alerts bili_channel config job login runtime server transfer worker".split()}
 PUBLIC = set("""LICENSE LICENSE-Bilibili-Agent-mcp.txt core.sha256 NOTICE README.md README.en.md SECURITY.md pyproject.toml MANIFEST.in
+CONTRIBUTING.md .github/pull_request_template.md
+.github/ISSUE_TEMPLATE/01-bug.yml .github/ISSUE_TEMPLATE/02-feature.yml
+.github/ISSUE_TEMPLATE/03-docs.yml .github/ISSUE_TEMPLATE/config.yml
 Dockerfile compose.yaml .dockerignore .gitignore .github/workflows/ci.yml
 docs/operations.md examples/codex.toml examples/local.json examples/ssh.json examples/docker.json
 scripts/check_release.py scripts/smoke_stdio.py""".split())

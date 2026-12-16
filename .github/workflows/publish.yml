@@ -1,0 +1,260 @@
+name: Publish
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published GitHub release tag (e.g. v0.2.0a1)
+        required: true
+        type: string
+      target:
+        description: Registry or verification only
+        type: choice
+        options: [verify, ghcr, dockerhub, pypi, all]
+        default: verify
+        required: true
+
+permissions:
+  contents: read
+concurrency:
+  group: publish-${{ inputs.tag || github.event.release.tag_name }}
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/annanygy/bilibili-mcp-pro
+  TAG: ${{ inputs.tag || github.event.release.tag_name }}
+
+jobs:
+  check:
+    if: github.repository == 'annanygy/bilibili-mcp-pro' && (github.event_name == 'release' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    outputs:
+      sha: ${{ steps.resolve.outputs.sha }}
+      version: ${{ steps.resolve.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/prepare_release.py
+      - name: Check out the exact release commit
+        env:
+          COMMIT: ${{ steps.resolve.outputs.sha }}
+        run: git switch --detach "$COMMIT"
+      - name: Audit the release files or build from the tag
+        env:
+          HAS_ASSETS: ${{ steps.resolve.outputs.assets }}
+        run: |
+          python -m pip install build twine
+          if [[ "$HAS_ASSETS" == 1 ]]; then
+            mv "$RUNNER_TEMP/distributions" dist
+            python scripts/check_release.py
+          else
+            export SOURCE_DATE_EPOCH="$(git show -s --format=%ct HEAD)"
+            python -m build
+            python scripts/check_release.py --normalize
+          fi
+          twine check --strict dist/*
+          sha256sum dist/*
+      - name: Offline tests and MCP handshake
+        run: |
+          if ! (command -v ffmpeg && command -v ffprobe); then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          python -m pip install dist/*.whl
+          bilibili-mcp-pro doctor
+          python -B -m unittest discover -s tests
+          python scripts/smoke_stdio.py bilibili-mcp-pro
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: distributions
+          path: |
+            dist/*.tar.gz
+            dist/*.whl
+          if-no-files-found: error
+          retention-days: 7
+
+  pypi:
+    needs: check
+    if: github.event_name == 'release' || inputs.target == 'all' || inputs.target == 'pypi'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: pypi
+      url: https://pypi.org/project/bilibili-mcp-pro/${{ needs.check.outputs.version }}/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: distributions
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          skip-existing: true
+      - name: Verify both public PyPI hashes, including on retries
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          for attempt in {1..12}; do
+            if curl -fsS "https://pypi.org/pypi/bilibili-mcp-pro/$VERSION/json" -o index.json &&
+              jq -er '.urls[] | select(.yanked == false) | "\(.digests.sha256)  dist/\(.filename)"' index.json | sort > hashes &&
+              diff -u <(sha256sum dist/* | sort) hashes; then
+              exit 0
+            fi
+            sleep 10
+          done
+          exit 1
+
+  image:
+    needs: check
+    if: github.event_name == 'release' || inputs.target == 'all' || inputs.target == 'ghcr'
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {arch: amd64, runner: ubuntu-24.04}
+          - {arch: arm64, runner: ubuntu-24.04-arm}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    env:
+      ARCH: ${{ matrix.arch }}
+      COMMIT: ${{ needs.check.outputs.sha }}
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.check.outputs.sha }}
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Build and push an untagged image by digest
+        run: |
+          docker buildx build --platform "linux/$ARCH" --provenance=false \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$COMMIT" \
+            --label "org.opencontainers.image.version=$VERSION" \
+            --metadata-file "$RUNNER_TEMP/meta.json" \
+            --output "type=image,name=$IMAGE,push-by-digest=true,name-canonical=true,push=true" .
+          mkdir digests
+          jq -er '."containerimage.digest" | select(test("^sha256:[0-9a-f]{64}$"))' "$RUNNER_TEMP/meta.json" > "digests/$ARCH"
+      - name: Test the pushed digest on its native architecture
+        run: |
+          ref="$IMAGE@$(cat "digests/$ARCH")"
+          docker pull "$ref"
+          docker run --rm --network none "$ref" bilibili-mcp-pro doctor
+          docker run --rm --network none "$ref" sh -ec 'test "$(id -u)" = 10001 && test -w /data/state && test -w /data/downloads'
+          python3 scripts/smoke_stdio.py docker run -i --rm --network none "$ref" bilibili-mcp-pro
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: digest-${{ matrix.arch }}
+          path: digests/*
+          if-no-files-found: error
+          retention-days: 7
+
+  ghcr:
+    needs: [check, image]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: digest-*
+          path: digests
+          merge-multiple: true
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Publish and verify the multi-platform index
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          x86=$(cat digests/amd64)
+          arm=$(cat digests/arm64)
+          if ! docker buildx imagetools inspect "$IMAGE:$VERSION" > /dev/null 2>error; then
+            grep -Eiq 'not found|manifest unknown' error || { cat error; exit 1; }
+            docker buildx imagetools create -t "$IMAGE:$VERSION" "$IMAGE@$x86" "$IMAGE@$arm"
+          fi
+          docker buildx imagetools inspect --raw "$IMAGE:$VERSION" > index.json
+          jq -e --arg x "$x86" --arg a "$arm" '
+            (.manifests | length == 2) and
+            any(.manifests[]; .platform.os == "linux" and .platform.architecture == "amd64" and .digest == $x) and
+            any(.manifests[]; .platform.os == "linux" and .platform.architecture == "arm64" and .digest == $a)' index.json
+          if [[ "$VERSION" =~ ^[0-9.]+$ ]] && [[ "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" == "$TAG" ]]; then
+            docker buildx imagetools create -t "$IMAGE:latest" "$IMAGE:$VERSION"
+          fi
+
+  dockerhub:
+    needs: [check, ghcr]
+    if: >-
+      !cancelled() && needs.check.result == 'success' &&
+      (inputs.target == 'dockerhub' ||
+      (needs.ghcr.result == 'success' && (github.event_name == 'release' || inputs.target == 'all')))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: read
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+      COMMIT: ${{ needs.check.outputs.sha }}
+      DEST: docker.io/${{ vars.DOCKERHUB_NAMESPACE || vars.DOCKERHUB_USERNAME }}/bilibili-mcp-pro
+    steps:
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Mirror the verified GHCR index without rebuilding
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! command -v skopeo; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends skopeo
+          fi
+          export REGISTRY_AUTH_FILE="$HOME/.docker/config.json"
+          skopeo inspect --raw "docker://$IMAGE:$VERSION" > index.json
+          jq -e '[.manifests[].platform | .os + "/" + .architecture] | sort == ["linux/amd64","linux/arm64"]' index.json
+          digest=$(skopeo manifest-digest index.json)
+          for arch in amd64 arm64; do
+            skopeo --override-arch "$arch" inspect --config "docker://$IMAGE@$digest" |
+              jq -e --arg sha "$COMMIT" --arg v "$VERSION" '.config.Labels |
+                ."org.opencontainers.image.revision" == $sha and ."org.opencontainers.image.version" == $v'
+          done
+          if ! skopeo inspect --raw "docker://$DEST:$VERSION" > existing.json 2>error; then
+            grep -Eiq 'manifest unknown|name unknown' error || { cat error; exit 1; }
+            skopeo copy --all --preserve-digests "docker://$IMAGE@$digest" "docker://$DEST:$VERSION"
+          fi
+          skopeo inspect --raw "docker://$DEST:$VERSION" > remote.json
+          cmp index.json remote.json
+          if [[ "$VERSION" =~ ^[0-9.]+$ ]] && [[ "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" == "$TAG" ]]; then
+            skopeo copy --all --preserve-digests "docker://$IMAGE@$digest" "docker://$DEST:latest"
+          fi

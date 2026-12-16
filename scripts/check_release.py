@@ -22,7 +22,7 @@ PUBLIC = set("""LICENSE LICENSE-Bilibili-Agent-mcp.txt core.sha256 NOTICE README
 CONTRIBUTING.md .github/pull_request_template.md
 .github/ISSUE_TEMPLATE/01-bug.yml .github/ISSUE_TEMPLATE/02-feature.yml
 .github/ISSUE_TEMPLATE/03-docs.yml .github/ISSUE_TEMPLATE/config.yml
-Dockerfile compose.yaml .dockerignore .gitignore .github/workflows/ci.yml
+Dockerfile compose.yaml .dockerignore .gitignore .github/workflows/ci.yml .github/workflows/publish.yml scripts/prepare_release.py
 docs/operations.md examples/codex.toml examples/local.json examples/ssh.json examples/docker.json
 scripts/check_release.py scripts/smoke_stdio.py""".split())
 PUBLIC.update("src/" + item for item in MODULES)

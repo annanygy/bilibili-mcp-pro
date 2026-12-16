@@ -8,14 +8,28 @@
 
 **当前为开源预览版 0.2.0a1。** 使用 Python 和 FFmpeg，无需 Java、桌面下载器或 VNC。仅通过标准输入输出通信，不监听网络端口。服务端保存文件，MCP 返回任务状态与路径。
 
-## 使用预构建镜像
+## 从 PyPI 安装
 
-[GHCR 镜像](https://github.com/annanygy/bilibili-mcp-pro/pkgs/container/bilibili-mcp-pro) 已包含 Python、FFmpeg 和 ffprobe，支持 Linux AMD64 和 ARM64。预览版请指定版本号。
+[PyPI 预览版](https://pypi.org/project/bilibili-mcp-pro/0.2.0a1/) 需要 Python 3.11 或更高版本，以及可在命令行运行的 FFmpeg 和 ffprobe。建议使用 Python 3.12，在空目录中执行以下命令。
 
 ```sh
-docker pull ghcr.io/annanygy/bilibili-mcp-pro:0.2.0a1
-docker run --rm ghcr.io/annanygy/bilibili-mcp-pro:0.2.0a1 bilibili-mcp-pro doctor
+python3 -m venv .venv
+.venv/bin/python -m pip install 'bilibili-mcp-pro==0.2.0a1'
+.venv/bin/bilibili-mcp-pro doctor
 ```
+
+自检通过后，将 [MCP 客户端示例](examples/local.json) 中的 `command` 改为 `.venv/bin/bilibili-mcp-pro` 的绝对路径，启动服务时不带 `doctor` 参数。
+
+## 使用预构建镜像
+
+[Docker Hub](https://hub.docker.com/r/annanygy/bilibili-mcp-pro) 和 [GHCR](https://github.com/annanygy/bilibili-mcp-pro/pkgs/container/bilibili-mcp-pro) 提供相同的 Linux AMD64 / ARM64 镜像，已包含 FFmpeg 和 ffprobe。预览版请指定版本号。
+
+```sh
+docker pull annanygy/bilibili-mcp-pro:0.2.0a1
+docker run --rm annanygy/bilibili-mcp-pro:0.2.0a1 bilibili-mcp-pro doctor
+```
+
+使用 GHCR 时，将上面两条命令中的镜像名替换为 `ghcr.io/annanygy/bilibili-mcp-pro:0.2.0a1`。
 
 上面的命令仅自检。长期使用请按[运维指南](docs/operations.md#ghcr)保留登录和下载目录，再接入 [MCP 客户端](examples/docker.json)。也可直接下载 [GitHub Release 安装包](https://github.com/annanygy/bilibili-mcp-pro/releases/tag/v0.2.0a1)。
 

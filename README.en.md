@@ -6,14 +6,28 @@
 
 Self-hosted MCP tools for Bilibili search, source inspection, single-part downloads and Markdown article exports. The server speaks stdio. Files stay on the host running the service. No public port, desktop session or Java runtime is required. Version 0.2.0a1 is an open-source preview with 19 tools and one prompt.
 
-## Prebuilt container
+## Install from PyPI
 
-The [GHCR image](https://github.com/annanygy/bilibili-mcp-pro/pkgs/container/bilibili-mcp-pro) includes FFmpeg and ffprobe for Linux on AMD64 and ARM64. Pin the preview version explicitly.
+The [PyPI preview](https://pypi.org/project/bilibili-mcp-pro/0.2.0a1/) requires Python 3.11+ and both FFmpeg and ffprobe on PATH. Python 3.12 is recommended. Run these commands in an empty directory.
 
 ```sh
-docker pull ghcr.io/annanygy/bilibili-mcp-pro:0.2.0a1
-docker run --rm ghcr.io/annanygy/bilibili-mcp-pro:0.2.0a1 bilibili-mcp-pro doctor
+python3 -m venv .venv
+.venv/bin/python -m pip install 'bilibili-mcp-pro==0.2.0a1'
+.venv/bin/bilibili-mcp-pro doctor
 ```
+
+In the [MCP client example](examples/local.json), set `command` to the absolute path of `.venv/bin/bilibili-mcp-pro`. Omit `doctor` when starting the server.
+
+## Prebuilt container
+
+[Docker Hub](https://hub.docker.com/r/annanygy/bilibili-mcp-pro) and [GHCR](https://github.com/annanygy/bilibili-mcp-pro/pkgs/container/bilibili-mcp-pro) serve the same Linux AMD64 and ARM64 images with FFmpeg and ffprobe included. Pin the preview version explicitly.
+
+```sh
+docker pull annanygy/bilibili-mcp-pro:0.2.0a1
+docker run --rm annanygy/bilibili-mcp-pro:0.2.0a1 bilibili-mcp-pro doctor
+```
+
+To use GHCR, replace the image reference in both commands with `ghcr.io/annanygy/bilibili-mcp-pro:0.2.0a1`.
 
 This runs a disposable check. For persistent state and downloads, follow the [Compose instructions](docs/operations.md#ghcr) and use the [Docker client example](examples/docker.json). Python distributions are available from [GitHub Releases](https://github.com/annanygy/bilibili-mcp-pro/releases/tag/v0.2.0a1).
 

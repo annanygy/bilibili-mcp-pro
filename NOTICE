@@ -1,0 +1,15 @@
+Bilibili MCP Pro
+
+Independent community project. No affiliation with or endorsement by Bilibili.
+The uploader query implementation in worker.py uses the WBI parameter
+ordering described by nICEnnnnnnnLee/BilibiliDown (API.java, Apache-2.0),
+adapted to Python for this project.
+https://github.com/nICEnnnnnnnLee/BilibiliDown/tree/995736111808bb2e0c53b221d5a352f13bbb1f68
+
+The Python packages do not bundle the Java application, FFmpeg or media.
+Third-party programs and dependencies retain their respective licenses.
+
+The subtitle, danmaku and discovery features reference the interface design of
+Bilibili-Agent-mcp 0.1.0 (MIT). The applicable notice and license are included
+in LICENSE-Bilibili-Agent-mcp.txt.
+https://github.com/Gsxcheng/Bilibili-Agent-mcp

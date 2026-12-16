@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "bilibili-pro": {
+      "command": "docker",
+      "args": ["exec", "-i", "bilibili-mcp-pro", "bilibili-mcp-pro"]
+    }
+  }
+}

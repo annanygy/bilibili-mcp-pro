@@ -1,0 +1,43 @@
+# Bilibili MCP Pro
+
+[中文](README.md) · [Operations](docs/operations.md) · [Security](SECURITY.md)
+
+Self-hosted MCP tools for Bilibili search, source inspection, single-part downloads and Markdown article exports. The server speaks stdio. Files stay on the host running the service. No public port, desktop session or Java runtime is required. Version 0.2.0a1 is a local preview with 19 tools and one prompt.
+
+## Local installation
+
+Use Linux or macOS, Python 3.11+ and FFmpeg with ffprobe on PATH. Run these commands from the source tree.
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install .
+.venv/bin/bilibili-mcp-pro doctor
+.venv/bin/python scripts/smoke_stdio.py .venv/bin/bilibili-mcp-pro
+```
+
+Replace the executable path in the [JSON](examples/local.json) or [Codex](examples/codex.toml) example. Launch the executable without arguments for MCP. For optional login, run `.venv/bin/bilibili-mcp-pro login` in a private terminal and confirm the QR code with the mobile app. To replace an existing session, add `--replace` and confirm. No credentials are accepted through MCP. Tool prompts and diagnostics are currently in Chinese.
+
+## Docker and remote use
+
+Run `docker compose up -d --build` and `docker compose exec -T bili bilibili-mcp-pro doctor`. Use `docker compose exec bili bilibili-mcp-pro login` for interactive login. [Docker](examples/docker.json) and [SSH](examples/ssh.json) examples use the same container. Replace the SSH alias with a trusted preconfigured alias. Verify host identity first. Restrict remote access to the required command. Access to a Docker daemon can give administrative control of the host.
+
+Default state and downloads use separate named volumes at `/data/state` and `/data/downloads`. Local defaults are `~/.local/state/bilibili-mcp-pro` and `~/Downloads/bilibili-mcp-pro`. Override them using non-overlapping absolute paths in `BILI_STATE_DIR` and `BILI_DOWNLOAD_DIR`. Keep the state directory private. Set `BILI_FFMPEG` or `BILI_FFPROBE` to absolute executable paths if required.
+
+## Explore and analyze
+
+Use `bilibili_hot`, `bilibili_user` and `live_room` to discover material. Use `video_overview` for one part at a time. Follow `continuations` and `next_query` for long transcripts and danmaku. Report incomplete coverage and per-section errors. The `summarize_bilibili` prompt guides the workflow. Use `video_comments` to combine recent and popular samples.
+
+Export subtitles via `video_subtitles` (SRT, ASS, JSON or TXT), chapters via `video_chapters` (FFmetadata or OGM) and timed on-screen comments via `video_danmaku` (ASS, XML or JSON). Only use `bilibili_account` at the account owner's explicit request. It can read private lists and history.
+
+Read workers reuse connections and coalesce identical public queries. A shared queue admits one active media job. Up to three range requests per video run alongside the audio track when a strong ETag is available. New artifacts have SHA-256 baselines. Check `protection_status` offline if a risk warning appears. Stop retries. Paused tasks do not automatically restart. Clients using the same account must share the same service and download root.
+
+## Workflow
+
+1. Check `login_status`. Use `search_bilibili` for videos, users or articles. Resolve a channel via `kind="users"` before using `uploader_uid`. Filters include Beijing publication dates, length, views and up to five pages per request. Engagement ratios rank the scanned candidates only. Report missing metrics.
+2. Inspect `video_info` and `video_formats`. Request `download_video` with explicit constraints such as `height=2160`, `dynamic_range="hdr"`, `fps=60`, `codec="hevc"` and `quality_policy="strict"`. Availability depends on the source and account. Unspecified quality defaults to a 1080p ceiling. Use `height="auto"` for the highest available source. Guest downloads require explicit consent via `allow_guest=true`.
+3. Use `article_info` to preview a public article and `download_article` to save Markdown with optional local images. Article downloads require login.
+4. Poll `download_status` until completed. Reconnect with `recent_downloads`. A submitted job can outlive its client while the host or container keeps running.
+
+For an offline test run after installation, use `.venv/bin/python -B -m unittest discover -s tests`. The media integration test uses synthetic local tracks. The build instructions and release checks are in [operations](docs/operations.md).
+
+Independent project, unaffiliated with Bilibili. Use only where authorized under [platform terms](https://www.bilibili.com/protocal/licence.html) and applicable rights. Public visibility alone does not grant permission to automate, download or redistribute. [Apache-2.0](LICENSE) covers the code. See [NOTICE](NOTICE) and review third-party licenses before distributing images.

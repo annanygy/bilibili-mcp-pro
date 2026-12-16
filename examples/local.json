@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "bilibili-pro": {
+      "command": "/absolute/path/to/.venv/bin/bilibili-mcp-pro",
+      "args": []
+    }
+  }
+}

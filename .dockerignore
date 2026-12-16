@@ -1,0 +1,10 @@
+**
+!Dockerfile
+!pyproject.toml
+!README.md
+!LICENSE
+!NOTICE
+!src/
+!src/bilibili_mcp_pro/
+!src/bilibili_mcp_pro/*.py
+!LICENSE-Bilibili-Agent-mcp.txt

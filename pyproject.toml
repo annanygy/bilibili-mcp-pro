@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bilibili-mcp-pro"
+version = "0.2.0a1"
+description = "Self-hosted Bilibili search, format inspection and media archiving over MCP stdio"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE", "LICENSE-Bilibili-Agent-mcp.txt"]
+dependencies = ["mcp==1.30.0", "qrcode>=8,<9", "pydantic>=2.11,<3"]
+
+[project.scripts]
+bilibili-mcp-pro = "bilibili_mcp_pro.__main__:main"
+
+[tool.setuptools]
+packages = ["bilibili_mcp_pro"]
+package-dir = {"" = "src"}
+include-package-data = false

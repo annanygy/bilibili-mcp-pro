@@ -1,0 +1,5 @@
+include LICENSE NOTICE README.md README.en.md SECURITY.md
+include Dockerfile compose.yaml .dockerignore .gitignore
+include .github/workflows/ci.yml
+include docs/*.md examples/*.json examples/*.toml scripts/*.py tests/test_*.py
+include LICENSE-Bilibili-Agent-mcp.txt core.sha256

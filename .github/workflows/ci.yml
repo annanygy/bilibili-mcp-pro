@@ -1,0 +1,37 @@
+name: Offline tests
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: python -m pip install build
+      - run: python -m build
+      - run: python scripts/check_release.py --normalize
+      - run: python -m pip install dist/*.whl
+      - run: bilibili-mcp-pro doctor
+      - run: python -B -m unittest discover -s tests
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: docker compose config --quiet
+      - run: docker compose up -d --build
+      - run: docker compose exec -T bili bilibili-mcp-pro doctor
+      - run: docker compose exec -T bili sh -ec 'test "$(id -u)" = 10001 && test -w /data/state && test -w /data/downloads'
+      - run: python3 scripts/smoke_stdio.py docker exec -i bilibili-mcp-pro bilibili-mcp-pro
+      - if: always()
+        run: docker compose down

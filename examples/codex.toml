@@ -1,0 +1,4 @@
+[mcp_servers.bilibili-pro]
+command = "/absolute/path/to/.venv/bin/bilibili-mcp-pro"
+args = []
+tool_timeout_sec = 75

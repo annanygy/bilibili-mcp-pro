@@ -11,7 +11,7 @@ on:
       target:
         description: Registry or verification only
         type: choice
-        options: [verify, ghcr, dockerhub, pypi, all]
+        options: [verify, verify-ghcr, ghcr, dockerhub, pypi, all]
         default: verify
         required: true
 
@@ -108,7 +108,7 @@ jobs:
           for attempt in {1..12}; do
             if curl -fsS "https://pypi.org/pypi/bilibili-mcp-pro/$VERSION/json" -o index.json &&
               jq -er '.urls[] | select(.yanked == false) | "\(.digests.sha256)  dist/\(.filename)"' index.json | sort > hashes &&
-              diff -u <(sha256sum dist/* | sort) hashes; then
+              diff -u <(sha256sum dist/*.whl dist/*.tar.gz | sort) hashes; then
               exit 0
             fi
             sleep 10
@@ -207,40 +207,26 @@ jobs:
             docker buildx imagetools create -t "$IMAGE:latest" "$IMAGE:$VERSION"
           fi
 
-  dockerhub:
+  registry:
     needs: [check, ghcr]
     if: >-
       !cancelled() && needs.check.result == 'success' &&
-      (inputs.target == 'dockerhub' ||
-      (needs.ghcr.result == 'success' && (github.event_name == 'release' || inputs.target == 'all')))
+      (inputs.target == 'verify-ghcr' || inputs.target == 'dockerhub' || needs.ghcr.result == 'success')
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
       contents: read
-      packages: read
     env:
       VERSION: ${{ needs.check.outputs.version }}
       COMMIT: ${{ needs.check.outputs.sha }}
       DEST: docker.io/${{ vars.DOCKERHUB_NAMESPACE || vars.DOCKERHUB_USERNAME }}/bilibili-mcp-pro
     steps:
-      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ github.token }}
-      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-        with:
-          username: ${{ vars.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-      - name: Mirror the verified GHCR index without rebuilding
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Verify anonymous access, tags and both architectures
         run: |
           if ! command -v skopeo; then
             sudo apt-get update
             sudo apt-get install -y --no-install-recommends skopeo
           fi
-          export REGISTRY_AUTH_FILE="$HOME/.docker/config.json"
           skopeo inspect --raw "docker://$IMAGE:$VERSION" > index.json
           jq -e '[.manifests[].platform | .os + "/" + .architecture] | sort == ["linux/amd64","linux/arm64"]' index.json
           digest=$(skopeo manifest-digest index.json)
@@ -249,6 +235,21 @@ jobs:
               jq -e --arg sha "$COMMIT" --arg v "$VERSION" '.config.Labels |
                 ."org.opencontainers.image.revision" == $sha and ."org.opencontainers.image.version" == $v'
           done
+          echo "$IMAGE@$digest"
+          docker pull "$IMAGE:$VERSION"
+          docker run --rm --network none "$IMAGE:$VERSION" bilibili-mcp-pro doctor
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        if: github.event_name == 'release' || inputs.target == 'all' || inputs.target == 'dockerhub'
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Mirror the verified GHCR index without rebuilding
+        if: github.event_name == 'release' || inputs.target == 'all' || inputs.target == 'dockerhub'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          export REGISTRY_AUTH_FILE="$HOME/.docker/config.json"
+          digest=$(skopeo manifest-digest index.json)
           if ! skopeo inspect --raw "docker://$DEST:$VERSION" > existing.json 2>error; then
             grep -Eiq 'manifest unknown|name unknown' error || { cat error; exit 1; }
             skopeo copy --all --preserve-digests "docker://$IMAGE@$digest" "docker://$DEST:$VERSION"

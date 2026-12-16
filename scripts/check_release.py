@@ -27,7 +27,7 @@ docs/operations.md examples/codex.toml examples/local.json examples/ssh.json exa
 scripts/check_release.py scripts/smoke_stdio.py""".split())
 PUBLIC.update("src/" + item for item in MODULES)
 PUBLIC.update("tests/test_" + name + ".py" for name in
-              'article channel codec danmaku dedup discovery download extras formats integration integrity keepalive login matrix mcp_arguments overview protection queue_guard search subtitles transfer transfer_guard worker'.split())
+              'article channel codec danmaku dedup discovery download extras formats integration integrity keepalive login matrix mcp_arguments overview protection publishing queue_guard search subtitles transfer transfer_guard worker'.split())
 RULES = {
     "machine path": r"/(?:Users|volume\d+|private/tmp|home)/[^/\s]+/",
     "private address": r"\b(?:192\.168|10\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}\b",

@@ -8,6 +8,17 @@
 
 **当前为开源预览版 0.2.0a1。** 使用 Python 和 FFmpeg，无需 Java、桌面下载器或 VNC。仅通过标准输入输出通信，不监听网络端口。服务端保存文件，MCP 返回任务状态与路径。
 
+## 使用预构建镜像
+
+[GHCR 镜像](https://github.com/annanygy/bilibili-mcp-pro/pkgs/container/bilibili-mcp-pro) 已包含 Python、FFmpeg 和 ffprobe，支持 Linux AMD64 和 ARM64。预览版请指定版本号。
+
+```sh
+docker pull ghcr.io/annanygy/bilibili-mcp-pro:0.2.0a1
+docker run --rm ghcr.io/annanygy/bilibili-mcp-pro:0.2.0a1 bilibili-mcp-pro doctor
+```
+
+上面的命令仅自检。长期使用请按[运维指南](docs/operations.md#ghcr)保留登录和下载目录，再接入 [MCP 客户端](examples/docker.json)。也可直接下载 [GitHub Release 安装包](https://github.com/annanygy/bilibili-mcp-pro/releases/tag/v0.2.0a1)。
+
 ## 从源码开始
 
 需要 Python 3.11 或更高版本、FFmpeg 和 ffprobe。推荐 Python 3.12。已有源码时，在项目根目录从创建虚拟环境开始。

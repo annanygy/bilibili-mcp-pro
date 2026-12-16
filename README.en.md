@@ -6,6 +6,17 @@
 
 Self-hosted MCP tools for Bilibili search, source inspection, single-part downloads and Markdown article exports. The server speaks stdio. Files stay on the host running the service. No public port, desktop session or Java runtime is required. Version 0.2.0a1 is an open-source preview with 19 tools and one prompt.
 
+## Prebuilt container
+
+The [GHCR image](https://github.com/annanygy/bilibili-mcp-pro/pkgs/container/bilibili-mcp-pro) includes FFmpeg and ffprobe for Linux on AMD64 and ARM64. Pin the preview version explicitly.
+
+```sh
+docker pull ghcr.io/annanygy/bilibili-mcp-pro:0.2.0a1
+docker run --rm ghcr.io/annanygy/bilibili-mcp-pro:0.2.0a1 bilibili-mcp-pro doctor
+```
+
+This runs a disposable check. For persistent state and downloads, follow the [Compose instructions](docs/operations.md#ghcr) and use the [Docker client example](examples/docker.json). Python distributions are available from [GitHub Releases](https://github.com/annanygy/bilibili-mcp-pro/releases/tag/v0.2.0a1).
+
 ## Local installation
 
 Use Linux or macOS, Python 3.11+ and FFmpeg with ffprobe on PATH. If you already have the source, start at the virtual environment step in the repository root.

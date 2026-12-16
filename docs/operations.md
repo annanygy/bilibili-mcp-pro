@@ -40,6 +40,26 @@ services:
 
 本机 Docker 客户端使用 [docker.json](../examples/docker.json)。远程客户端使用 [ssh.json](../examples/ssh.json)，将 `example-bili` 换为预先核验主机指纹、已配置非交互认证的 SSH 别名。登录直接在远端的私人终端操作。客户端无需知道 B 站身份。建议由管理员限制远程账户只能执行固定的 MCP 启动命令，避免给模型开放通用 shell、sudo 或 Docker 控制权限。
 
+## GHCR
+
+全新实例可使用仓库中的 `compose.yaml`。在独立目录中创建 `compose.override.yaml`，保留原文件的存储、容器用户和权限限制。若已有实例运行，请先按下文的升级流程检查任务与卷，避免容器名和存储冲突。
+
+```yaml
+services:
+  bili:
+    image: ghcr.io/annanygy/bilibili-mcp-pro:0.2.0a1
+```
+
+```sh
+docker compose config --quiet
+docker compose pull bili
+docker compose up -d --no-build bili
+docker compose exec -T bili bilibili-mcp-pro doctor
+python3 scripts/smoke_stdio.py docker exec -i bilibili-mcp-pro bilibili-mcp-pro
+```
+
+For a fresh deployment, save the YAML above as `compose.override.yaml` next to `compose.yaml` and run these commands in the repository root. This keeps both named volumes. For interactive login use `docker compose exec bili bilibili-mcp-pro login` from a private terminal. Use the [Docker example](../examples/docker.json) for MCP.
+
 ## 保护与任务调度
 
 - 同一实例的登录、查询、附件与下载共用下载根目录下的 `.guard`。同一账号请使用同一套服务和存储。不要把私有状态、隐藏目录或完整下载目录公开共享。守护记录损坏时停止联网，先核查存储和权限。
@@ -78,6 +98,23 @@ python3 -m venv .venv
 
 构建后立即使用上述 `--normalize` 清除源码压缩包的属主、组和时间戳，再执行检查。仅复核时省略该参数。勿分发未经清理的原始压缩包。
 
-本地开发也可在虚拟环境里用 `python -m pip install -e .`。后台进程以隔离模式启动，需要安装包。新增项目文件后同步更新 `MANIFEST.in` 和检查脚本的允许清单。CI 仅运行测试和构建检查，没有上传或发布步骤。
+本地开发也可在虚拟环境里用 `python -m pip install -e .`。后台进程以隔离模式启动，需要安装包。新增项目文件后同步更新 `MANIFEST.in` 和检查脚本的允许清单。普通推送和拉取请求仅运行测试和构建检查。对外发布由独立的 Publish 工作流处理。
 
 正式发布前请人工检查 Git 全部历史、许可证和署名，复核最终构建物、依赖与第三方软件许可。确认 Linux 容器的权限和工具握手，再用有权使用的测试账号验证扫码、失效和高清源流。自动检查只能识别部分敏感信息。
+
+## Publishing
+
+维护者在 [Publish](https://github.com/annanygy/bilibili-mcp-pro/actions/workflows/publish.yml) 查看进度。分叉仓库需先检查并替换工作流中的仓库和镜像地址，并单独设置发布权限。
+
+### 一次性设置
+
+- 在 [PyPI](https://pypi.org/manage/account/publishing/) 配置 GitHub Trusted Publishing。项目及仓库均为 `bilibili-mcp-pro`，所有者为 `annanygy`，工作流文件为 `publish.yml`，环境为 `pypi`。已有项目在项目设置里绑定。GitHub 的同名环境限制到 `main` 分支和 `v*` 标签。无需配置 PyPI 长期令牌。
+- GHCR 使用工作流的短期 GitHub 令牌。首次推送后在 Package settings 核对公开可见性，在无登录环境验证拉取。
+- Docker Hub 先建立公开的 `bilibili-mcp-pro` 仓库。在 GitHub Actions Variables 设置 `DOCKERHUB_USERNAME`，组织仓库另设 `DOCKERHUB_NAMESPACE`。在 Actions Secrets 中保存具备读写权限的 `DOCKERHUB_TOKEN`。不要把凭据放进仓库、打包文件或日志。
+
+### 发布和补发
+
+1. 在 `main` 更新版本并通过 CI。使用对应标签，例如 `0.2.0a1` 对应 `v0.2.0a1`。先在草稿附上已规范化并检查的 wheel 和源码包，再发布 GitHub Release。若两者均未上传，后续版本由工作流从标签构建。首版只接受已核对的原始文件。只上传一个文件、版本或摘要不符都会停止发布。
+2. 预览版本（a、b、rc）要勾选 Pre-release。发布 Release 会自动运行全部目标。检查通过后 PyPI 和容器独立发布。两种架构分别运行检查和 MCP 握手，成功后合并为 GHCR 版本标签。Docker Hub 从 GHCR 复制同一份多架构镜像并比较摘要。预览版不设置 `latest`。
+3. 补发时选 Run workflow，分支选 `main`，输入已发布的完整标签。默认 `verify` 只检查发行文件和 Python 功能。选择 `verify-ghcr` 会额外匿名检查已发布镜像的两个架构、版本和提交，并实际拉取运行自检。选择 `pypi` 可独立补发 Python 包，用 `dockerhub` 可直接同步已有 GHCR 版本。仅在还没有镜像标签时选 `ghcr` 构建，已有标签与新构建摘要不同会停止。避免反复选择 `all`。若已发布的内容有误，修复后递增版本，保留原标签。
+4. 验收时核对 PyPI 返回的两个 SHA-256、镜像清单中的 `linux/amd64` 和 `linux/arm64`、OCI revision 和标签提交。最后在未登录的环境实际安装或拉取并执行 `bilibili-mcp-pro doctor`。发布流程不会自动升级现有实例。

@@ -29,6 +29,19 @@ jobs:
         with:
           persist-credentials: false
       - run: docker compose config --quiet
+      - name: Fetch the Python base image
+        shell: bash
+        run: |
+          base=$(awk 'NR == 1 && $1 == "FROM" {print $2}' Dockerfile)
+          [[ "$base" =~ ^python:[a-zA-Z0-9._-]+$ ]] || exit 0
+          log="$RUNNER_TEMP/base-pull.log"
+          if ! docker pull "$base" >"$log" 2>&1; then
+            cat "$log"
+            grep -Eiq '(^|[^0-9a-z])429([^0-9a-z]|$)|too many requests|toomanyrequests|too many failed login attempts' "$log" || exit 1
+            echo "::warning::Docker Hub rate limited the runner. Trying Google's public Docker Hub cache."
+            docker pull "mirror.gcr.io/library/$base"
+            docker tag "mirror.gcr.io/library/$base" "$base"
+          fi
       - run: docker compose up -d --build
       - run: docker compose exec -T bili bilibili-mcp-pro doctor
       - run: docker compose exec -T bili sh -ec 'test "$(id -u)" = 10001 && test -w /data/state && test -w /data/downloads'
